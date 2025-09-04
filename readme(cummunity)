@@ -1,0 +1,249 @@
+# 게임 포털 커뮤니티 시스템
+
+## 🎯 프로젝트 개요
+
+게임 포털 웹사이트의 커뮤니티 기능을 구현한 풀스택 웹 애플리케이션입니다. 사용자들이 게임 관련 정보를 공유하고 소통할 수 있는 완전한 커뮤니티 플랫폼을 제공합니다.
+
+## 📁 파일 구조
+
+```
+community/
+├── community.html          # 커뮤니티 메인 페이지
+├── community.js            # 클라이언트 사이드 로직
+├── server.js              # 백엔드 서버 (Node.js/Express)
+└── README.md              # 이 파일
+```
+
+## 🔧 기술 스택
+
+### 프론트엔드
+- **HTML5** - 시맨틱 마크업
+- **CSS3** - 반응형 디자인 (별도 CSS 파일 필요)
+- **Vanilla JavaScript** - ES6+ 문법 사용
+- **Fetch API** - 비동기 통신
+
+### 백엔드
+- **Node.js** - JavaScript 런타임
+- **Express.js** - 웹 프레임워크
+- **MySQL** - 관계형 데이터베이스
+- **bcrypt** - 패스워드 암호화
+- **multer** - 파일 업로드
+
+## 🚀 설치 및 실행
+
+### 1. 의존성 설치
+```bash
+npm install express mysql2 bcrypt cors multer dotenv
+```
+
+### 2. 환경 변수 설정 (.env)
+```env
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=testgame
+PORT=3001
+```
+
+### 3. 데이터베이스 테이블 생성
+```sql
+-- Posts 테이블
+CREATE TABLE Posts (
+    post_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id VARCHAR(255) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    title VARCHAR(500) NOT NULL,
+    content TEXT NOT NULL,
+    likes INT DEFAULT 0,
+    views INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (user_id) REFERENCES UserDB(ID)
+);
+
+-- Comments 테이블
+CREATE TABLE Comments (
+    comment_id INT AUTO_INCREMENT PRIMARY KEY,
+    post_id INT NOT NULL,
+    user_id VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (post_id) REFERENCES Posts(post_id),
+    FOREIGN KEY (user_id) REFERENCES UserDB(ID)
+);
+
+-- PostLikes 테이블
+CREATE TABLE PostLikes (
+    user_id VARCHAR(255) NOT NULL,
+    post_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, post_id),
+    FOREIGN KEY (user_id) REFERENCES UserDB(ID),
+    FOREIGN KEY (post_id) REFERENCES Posts(post_id)
+);
+```
+
+### 4. 서버 실행
+```bash
+node server.js
+```
+
+서버가 `http://localhost:3001`에서 실행됩니다.
+
+## 📋 주요 기능
+
+### 🏠 메인 대시보드
+- 카테고리별 게시판 현황
+- 커뮤니티 통계 (회원수, 접속자수, 온라인 사용자)
+- 최신 게시글 목록
+- 인기 게시글 사이드바
+
+### 📝 게시글 관리
+- **카테고리별 분류**: 자유, 공략, 질문, 창작, 건의
+- **CRUD 기능**: 작성, 읽기, 수정, 삭제
+- **좋아요 시스템**: 사용자별 좋아요/좋아요 취소
+- **조회수 추적**: 자동 조회수 증가
+- **페이지네이션**: 완전한 페이지 내비게이션
+
+### 💬 댓글 시스템
+- 게시글별 댓글 작성/조회
+- 실시간 댓글 수 업데이트
+- 작성자 정보 표시
+
+### 🔥 인기도 시스템
+- HOT 배지 (좋아요 10개 또는 조회수 100회 이상)
+- 인기 게시글 별도 표시
+- 카테고리별 통계
+
+### 💬 실시간 채팅
+- 로그인 사용자 전용 채팅
+- 실시간 메시지 표시 (로컬)
+
+## 🛠 API 엔드포인트
+
+### 게시글 관련
+- `GET /api/posts/stats/categories` - 카테고리별 통계
+- `GET /api/posts/popular` - 인기 게시글 목록
+- `GET /api/posts` - 게시글 목록 (페이지네이션)
+- `POST /api/posts` - 게시글 작성
+- `GET /api/posts/:id` - 특정 게시글 조회
+- `POST /api/posts/:id/like` - 좋아요 토글
+- `GET /api/posts/:id/like/status` - 좋아요 상태 확인
+
+### 댓글 관련
+- `GET /api/posts/:id/comments` - 댓글 목록
+- `POST /api/posts/:id/comments` - 댓글 작성
+
+## 🎨 UI/UX 특징
+
+### 반응형 디자인
+- 모바일 친화적 네비게이션
+- 태블릿/데스크톱 최적화
+- 터치 친화적 인터페이스
+
+### 모달 시스템
+- 글쓰기 모달 (카테고리 선택, 에디터)
+- 게시글 상세보기 모달
+- 댓글 작성/조회 통합
+
+### 사용자 경험
+- 로딩 상태 표시
+- 에러 메시지 처리
+- 성공/실패 알림
+- 스크롤 기반 헤더 효과
+
+## 🔐 보안 기능
+
+### 인증/인가
+- 세션 기반 사용자 인증
+- 로그인 상태 확인
+- 권한별 기능 제한
+
+### 데이터 보안
+- XSS 방지 (HTML 이스케이프)
+- SQL Injection 방지 (Prepared Statements)
+- 사용자 입력 검증
+
+## 📊 데이터베이스 구조
+
+### 주요 테이블 관계
+```
+UserDB (1) ----< (N) Posts
+Posts (1) ----< (N) Comments
+Posts (N) ----< (N) PostLikes (M:N 관계)
+```
+
+### 인덱스 권장사항
+```sql
+-- 성능 최적화를 위한 인덱스
+CREATE INDEX idx_posts_category ON Posts(category);
+CREATE INDEX idx_posts_created_at ON Posts(created_at);
+CREATE INDEX idx_posts_likes_views ON Posts(likes, views);
+CREATE INDEX idx_comments_post_id ON Comments(post_id);
+```
+
+## 🐛 알려진 제한사항
+
+### 1. 실시간 채팅
+- 현재 로컬 전용 (서버 동기화 없음)
+- WebSocket 구현 필요 (향후 개선 예정)
+
+### 2. 파일 업로드
+- 텍스트만 지원 (이미지/파일 첨부 미지원)
+- 리치 에디터 미구현
+
+### 3. 검색 기능
+- 게시글 검색 기능 미구현
+- 전체 텍스트 검색 필요
+
+## 🚨 문제 해결
+
+### 일반적인 오류
+
+**1. 데이터베이스 연결 오류**
+```bash
+Error: ER_ACCESS_DENIED_FOR_USER
+```
+- `.env` 파일의 데이터베이스 정보 확인
+- MySQL 서버 실행 상태 확인
+
+**2. 포트 충돌**
+```bash
+Error: listen EADDRINUSE :::3001
+```
+- 다른 포트로 변경: `PORT=3002 node server.js`
+- 기존 프로세스 종료: `lsof -ti:3001 | xargs kill -9`
+
+**3. 게시글이 표시되지 않음**
+- 브라우저 개발자 도구에서 네트워크 탭 확인
+- API 응답 상태 코드 확인
+- 데이터베이스에 테스트 데이터 존재 확인
+
+## 🔄 업데이트 로그
+
+### v1.0.0 (현재)
+- ✅ 기본 CRUD 기능 구현
+- ✅ 좋아요 시스템 구현
+- ✅ 댓글 시스템 구현
+- ✅ 페이지네이션 구현
+- ✅ 카테고리 필터링 구현
+
+### 향후 계획
+- 🔄 실시간 채팅 (WebSocket)
+- 🔄 이미지 업로드 지원
+- 🔄 게시글 검색 기능
+- 🔄 알림 시스템
+- 🔄 신고/차단 기능
+
+## 📞 지원
+
+문제가 발생하거나 개선 사항이 있다면:
+1. 브라우저 개발자 도구에서 콘솔 로그 확인
+2. 서버 로그에서 에러 메시지 확인
+3. 데이터베이스 연결 및 테이블 구조 확인
+
+---
+
+**⚠️ 중요**: 이 시스템은 개발/테스트 환경용입니다. 프로덕션 환경에서 사용하기 전에 추가적인 보안 검토와 최적화가 필요합니다.

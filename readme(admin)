@@ -1,0 +1,311 @@
+# 게임 홈페이지 데이터 구조 분석
+
+## 📋 홈페이지 전용 데이터 테이블
+
+### 1. 회원 관리 시스템
+#### UserDB (사용자 기본 정보)
+```sql
+CREATE TABLE UserDB (
+    ID varchar(12) PRIMARY KEY,
+    nickname varchar(20),
+    email varchar(100),
+    Password varchar(12),
+    birth_date DATE,
+    gender varchar(10),
+    gold int,
+    Owned_SkinID json,
+    join_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+- **용도**: 웹사이트 회원가입/로그인
+- **특징**: 홈페이지 인증 시스템의 핵심
+
+#### SkinDB (스킨 정보)
+```sql
+CREATE TABLE SkinDB (
+    Skin_ID int PRIMARY KEY,
+    Skin_name varchar(20),
+    Job varchar(20),
+    image_ID int
+);
+```
+- **용도**: 갓챠샵에서 판매되는 스킨 정보
+
+---
+
+### 2. 커뮤니티 시스템
+
+#### BoardCategories (게시판 카테고리)
+```sql
+CREATE TABLE BoardCategories (
+    category_id INT PRIMARY KEY AUTO_INCREMENT,
+    category_name VARCHAR(50) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+- **카테고리**: 자유, 공략, 질문, 이벤트, 버그신고
+
+#### Posts (게시글)
+```sql
+CREATE TABLE Posts (
+    post_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id VARCHAR(12) NOT NULL,
+    category VARCHAR(20) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    content TEXT NOT NULL,
+    views INT DEFAULT 0,
+    likes INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (user_id) REFERENCES UserDB(ID)
+);
+```
+
+#### Comments (댓글)
+```sql
+CREATE TABLE Comments (
+    comment_id INT PRIMARY KEY AUTO_INCREMENT,
+    post_id INT NOT NULL,
+    user_id VARCHAR(12) NOT NULL,
+    content TEXT NOT NULL,
+    likes INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    parent_comment_id INT NULL,
+    FOREIGN KEY (post_id) REFERENCES Posts(post_id),
+    FOREIGN KEY (user_id) REFERENCES UserDB(ID)
+);
+```
+
+#### Likes (좋아요)
+```sql
+CREATE TABLE Likes (
+    like_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id VARCHAR(12) NOT NULL,
+    post_id INT NULL,
+    comment_id INT NULL,
+    UNIQUE KEY unique_post_like (user_id, post_id),
+    UNIQUE KEY unique_comment_like (user_id, comment_id)
+);
+```
+
+---
+
+### 3. 뉴스/공지사항 시스템
+
+#### NewsCategories (뉴스 카테고리)
+```sql
+CREATE TABLE NewsCategories (
+    category_id INT PRIMARY KEY AUTO_INCREMENT,
+    category_name VARCHAR(50) NOT NULL,
+    description TEXT
+);
+```
+- **카테고리**: 공지사항, 업데이트, 이벤트, 점검, 개발자노트
+
+#### News (뉴스/공지사항)
+```sql
+CREATE TABLE News (
+    news_id INT PRIMARY KEY AUTO_INCREMENT,
+    category_id INT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    content TEXT NOT NULL,
+    author VARCHAR(50) NOT NULL DEFAULT 'River Dice Team',
+    views INT DEFAULT 0,
+    is_important BOOLEAN DEFAULT FALSE,
+    is_published BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+---
+
+### 4. 미디어 갤러리 시스템
+
+#### MediaCategories (미디어 카테고리)
+```sql
+CREATE TABLE MediaCategories (
+    category_id INT PRIMARY KEY AUTO_INCREMENT,
+    category_name VARCHAR(50) NOT NULL,
+    category_code VARCHAR(20) NOT NULL UNIQUE,
+    description TEXT,
+    icon VARCHAR(50)
+);
+```
+- **카테고리**: screenshots, videos, artwork, wallpapers
+
+#### MediaItems (미디어 아이템)
+```sql
+CREATE TABLE MediaItems (
+    media_id INT PRIMARY KEY AUTO_INCREMENT,
+    category_id INT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+    file_name VARCHAR(255) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    file_url VARCHAR(500),
+    file_size INT NOT NULL,
+    file_type VARCHAR(10) NOT NULL, -- 'image', 'video'
+    mime_type VARCHAR(100) NOT NULL,
+    resolution VARCHAR(20),
+    duration INT, -- 비디오용 (초 단위)
+    thumbnail_path VARCHAR(500),
+    upload_date DATE NOT NULL,
+    uploaded_by VARCHAR(50) NOT NULL DEFAULT 'admin',
+    views INT DEFAULT 0,
+    likes INT DEFAULT 0,
+    downloads INT DEFAULT 0,
+    is_featured BOOLEAN DEFAULT FALSE,
+    is_published BOOLEAN DEFAULT TRUE,
+    tags TEXT -- JSON 형태로 태그 저장
+);
+```
+
+#### MediaLikes (미디어 좋아요)
+```sql
+CREATE TABLE MediaLikes (
+    like_id INT PRIMARY KEY AUTO_INCREMENT,
+    media_id INT NOT NULL,
+    user_id VARCHAR(12) NOT NULL,
+    UNIQUE KEY unique_media_like (media_id, user_id)
+);
+```
+
+#### MediaComments (미디어 댓글)
+```sql
+CREATE TABLE MediaComments (
+    comment_id INT PRIMARY KEY AUTO_INCREMENT,
+    media_id INT NOT NULL,
+    user_id VARCHAR(12) NOT NULL,
+    content TEXT NOT NULL,
+    likes INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+#### MediaDownloads (미디어 다운로드 로그)
+```sql
+CREATE TABLE MediaDownloads (
+    download_id INT PRIMARY KEY AUTO_INCREMENT,
+    media_id INT NOT NULL,
+    user_id VARCHAR(12),
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    downloaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+---
+
+### 5. 고객지원 시스템
+
+#### Inquiries (문의사항) - 추가 필요
+```sql
+CREATE TABLE Inquiries (
+    inquiry_id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id VARCHAR(12),
+    user_email VARCHAR(100) NOT NULL,
+    inquiry_type VARCHAR(20) NOT NULL, -- 'bug', 'account', 'payment', etc.
+    title VARCHAR(200) NOT NULL,
+    content TEXT NOT NULL,
+    game_info TEXT,
+    status VARCHAR(20) DEFAULT 'pending', -- 'pending', 'processing', 'resolved', 'closed'
+    response TEXT,
+    response_date TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES UserDB(ID)
+);
+```
+
+#### FAQ (자주 묻는 질문) - 추가 필요
+```sql
+CREATE TABLE FAQ (
+    faq_id INT PRIMARY KEY AUTO_INCREMENT,
+    question TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    category VARCHAR(20) NOT NULL,
+    views INT DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+```
+
+---
+
+## 🔗 데이터 관계도
+
+### 주요 관계
+1. **UserDB** ← 모든 시스템의 중심
+2. **Posts** → **Comments** → **Likes** (1:N:N 관계)
+3. **MediaItems** → **MediaComments** → **MediaLikes** (1:N:N 관계)
+4. **News** → **NewsCategories** (N:1 관계)
+
+---
+
+## 🎯 홈페이지 전용 데이터 특징
+
+### 게임 데이터 (실제 게임에서 사용)
+- `CharacterDB` - 게임 캐릭터 정보
+- `MonsterDB` - 게임 몬스터 정보
+- `SkillDB` - 게임 스킬 정보
+- `PlayerDB` - 플레이어 게임 진행 상황
+
+### 홈페이지 전용 데이터 (웹사이트에서만 사용)
+- `UserDB` - 웹 회원 정보
+- `Posts`, `Comments`, `Likes` - 커뮤니티 기능
+- `News`, `NewsCategories` - 공지사항/뉴스
+- `MediaItems`, `MediaCategories` - 미디어 갤러리
+- `Inquiries`, `FAQ` - 고객지원
+
+---
+
+## 📊 데이터 흐름
+
+### 1. 회원가입/로그인
+```
+사용자 입력 → UserDB 저장 → PlayerDB 초기화 (게임 연동)
+```
+
+### 2. 커뮤니티 활동
+```
+로그인 → 게시글 작성(Posts) → 댓글(Comments) → 좋아요(Likes)
+```
+
+### 3. 미디어 업로드
+```
+로그인 → 파일 업로드 → MediaItems 저장 → 갤러리 표시
+```
+
+### 4. 고객지원
+```
+문의 작성 → Inquiries 저장 → 관리자 답변 → 이메일 발송
+```
+
+---
+
+## 🔧 현재 구현 상태
+
+### ✅ 완료된 기능
+- 회원가입/로그인 시스템
+- 커뮤니티 게시판 (Posts, Comments)
+- 미디어 갤러리 기본 구조
+- 뉴스/공지사항 시스템
+
+### ⚠️ 추가 필요한 테이블
+- `Inquiries` (문의사항)
+- `FAQ` (자주 묻는 질문)
+- UserDB에 누락된 컬럼들 (nickname, email, birth_date, gender, join_date)
+
+---
+
+## 💡 홈페이지 데이터의 핵심 특징
+
+1. **사용자 중심**: 모든 데이터가 UserDB를 기준으로 연결
+2. **커뮤니티 기능**: 게시글, 댓글, 좋아요로 구성된 소셜 기능
+3. **미디어 관리**: 파일 업로드, 카테고리별 분류, 사용자 상호작용
+4. **관리자 컨텐츠**: 뉴스, 공지사항으로 사용자에게 정보 전달
+5. **고객지원**: FAQ와 1:1 문의를 통한 사용자 지원
+
+이러한 데이터 구조는 일반적인 게임 포털 사이트의 표준적인 형태로, 사용자 참여와 커뮤니티 활성화를 중심으로 설계되었습니다.

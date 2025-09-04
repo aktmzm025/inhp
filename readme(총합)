@@ -1,0 +1,583 @@
+# 게임 포털 프로젝트 종합 README
+
+## 📋 프로젝트 개요
+
+river dice 게임을 위한 완전한 웹 포털 시스템입니다. 사용자 인증, 커뮤니티 기능, 미디어 관리, 갓챠 시스템, 고객 지원 등을 포함한 종합적인 게임 플랫폼을 제공합니다.
+
+## 🏗️ 프로젝트 구조
+
+```
+Game Portal/
+├── 프론트엔드 파일
+│   ├── index.html              # 메인 홈페이지 (게임 런처)
+│   ├── login.html              # 로그인 페이지
+│   ├── signup.html             # 회원가입 페이지  
+│   ├── profile.html            # 사용자 프로필 관리
+│   ├── game-info.html          # 게임 정보 및 상세사항
+│   ├── gacha-shop.html         # 갓챠 샵 시스템
+│   ├── community.html          # 커뮤니티 포럼
+│   ├── media.html              # 미디어 갤러리
+│   ├── customer-service.html   # 고객지원 센터
+│   ├── admin.html              # 관리자 페이지
+│   ├── styles.css              # 공통 스타일시트
+│   ├── common-auth.js          # 공통 인증 함수
+│   ├── community.js            # 커뮤니티 기능
+│   ├── customer-service.js     # 고객지원 기능
+│   ├── media.js                # 미디어 관리 시스템
+│   └── admin.js                # 관리자 기능
+├── 백엔드 파일
+│   ├── server.js               # Express.js 메인 서버
+│   ├── package.json            # Node.js 의존성 관리
+│   └── .env                    # 환경변수 설정
+└── 데이터베이스
+    └── mysqldata.txt           # MySQL 스키마 및 초기 데이터
+```
+
+## 🛠️ 기술 스택
+
+### 프론트엔드
+- **HTML5**: 시맨틱 마크업
+- **CSS3**: 고급 스타일링 (그라데이션, 애니메이션, 반응형)
+- **Vanilla JavaScript**: 순수 자바스크립트로 모든 상호작용 구현
+- **반응형 디자인**: 모바일 퍼스트 접근법
+
+### 백엔드
+- **Node.js**: 서버 런타임
+- **Express.js**: 웹 프레임워크
+- **MySQL2**: 데이터베이스 연결
+- **bcrypt**: 비밀번호 해싱
+- **multer**: 파일 업로드 처리
+- **cors**: CORS 설정
+- **dotenv**: 환경변수 관리
+
+### 데이터베이스
+- **MySQL**: 관계형 데이터베이스
+
+## 🗃️ 데이터베이스 구조
+
+### 핵심 테이블 구조
+
+#### 사용자 관리
+```sql
+UserDB
+├── ID (VARCHAR(12), PRIMARY KEY)
+├── nickname (VARCHAR(50))
+├── email (VARCHAR(100))
+├── Password (VARCHAR(255), bcrypt 해싱)
+├── birth_date (DATE)
+├── gender (ENUM)
+├── gold (INT, 기본값: 1000)
+├── Owned_SkinID (JSON)
+└── join_date (TIMESTAMP)
+
+PlayerDB (게임 진행 상황)
+├── Player_ID (VARCHAR(12), PRIMARY KEY)
+├── Using_Character (VARCHAR(12))
+├── curr_hp, max_hp, atk, luck (INT)
+├── WhereSession (VARCHAR(20))
+├── WhereStage (INT)
+└── 기타 게임 스탯 정보
+```
+
+#### 게임 콘텐츠
+```sql
+CharacterDB (캐릭터 정보)
+├── name (VARCHAR(20), PRIMARY KEY)
+├── hp, atk, luck (INT)
+
+MonsterDB (몬스터 정보)
+├── MonsterID (INT, PRIMARY KEY)
+├── Name, Session, Type, Element
+├── min_hp, max_hp, min_atk, max_atk (INT)
+└── Special, Description (TEXT)
+
+SkillDB (스킬 시스템)
+├── SkillID (VARCHAR(20), PRIMARY KEY)
+├── skill_Job, skill_Type, rarity, element
+├── damage 범위, 타겟 정보
+└── 상태 효과 정보
+
+SkinDB (스킨 시스템)
+├── Skin_ID (INT, PRIMARY KEY)
+├── Skin_name, Job
+└── image_ID (INT)
+```
+
+#### 커뮤니티 시스템
+```sql
+Posts (게시글)
+├── post_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── user_id (VARCHAR(12), FK to UserDB)
+├── category, title, content
+├── views, likes (INT)
+└── created_at, updated_at (TIMESTAMP)
+
+Comments (댓글)
+├── comment_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── post_id (INT, FK to Posts)
+├── user_id (VARCHAR(12), FK to UserDB)
+├── content, likes
+└── parent_comment_id (중첩 댓글 지원)
+
+Likes (좋아요 시스템)
+├── like_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── user_id, post_id, comment_id
+└── created_at
+```
+
+#### 미디어 관리
+```sql
+MediaCategories
+├── category_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── category_name, category_code
+└── description, icon
+
+MediaItems
+├── media_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── category_id (FK to MediaCategories)
+├── title, description, file_name, file_path
+├── file_type, mime_type, resolution
+├── views, likes, downloads
+└── upload_date, is_featured, is_published
+
+MediaLikes, MediaComments (미디어 상호작용)
+```
+
+#### 고객 지원
+```sql
+Inquiries (문의사항)
+├── inquiry_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── user_id, user_email
+├── inquiry_type, title, content
+├── status (pending/processing/resolved/closed)
+└── response, response_date
+
+FAQ (자주 묻는 질문)
+├── faq_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── question, answer, category
+└── views, is_active
+```
+
+#### 뉴스 및 공지
+```sql
+News
+├── news_id (INT, AUTO_INCREMENT, PRIMARY KEY)
+├── category_id (FK to NewsCategories)
+├── title, content, author
+├── views, is_important, is_published
+└── created_at, updated_at
+```
+
+## 🚀 주요 기능
+
+### 1. 사용자 인증 시스템
+- **회원가입**: 중복 확인, 유효성 검사, bcrypt 암호화
+- **로그인**: 보안 인증, 세션 관리 (localStorage)
+- **프로필 관리**: 사용자 정보 수정, 게임 통계 확인
+- **권한 관리**: 일반 사용자 vs 관리자 구분
+
+### 2. 커뮤니티 플랫폼
+- **다중 카테고리 게시판**: 자유, 공략, 질문, 창작, 건의
+- **실시간 게시글 작성/조회**: CRUD 완전 구현
+- **댓글 시스템**: 중첩 댓글, 좋아요 기능
+- **인기글 추천**: 조회수와 좋아요 기반 랭킹
+- **실시간 채팅**: 시뮬레이션 채팅 시스템
+
+### 3. 미디어 관리 시스템
+- **다중 카테고리**: 스크린샷, 동영상, 아트워크, 배경화면
+- **파일 업로드**: 50MB 제한, 다양한 형식 지원
+- **URL 업로드**: YouTube, Vimeo 등 외부 플랫폼 지원
+- **고급 검색**: 제목, 설명, 태그 기반 필터링
+- **사용자 상호작용**: 좋아요, 댓글, 다운로드 기능
+- **개인 미디어 관리**: 업로드한 미디어 편집/삭제
+
+### 4. 갓챠 샵 시스템
+- **다중 갓챠 카테고리**: 캐릭터, 무기, 특별 갓챠
+- **확률 시스템**: 등급별 확률 표시
+- **이벤트 시스템**: 확률 업 이벤트, 한정 캐릭터
+- **가상 화폐**: 다이아몬드, 골드 시스템
+- **최근 획득 로그**: 실시간 획득 현황
+
+### 5. 고객지원 센터
+- **FAQ 시스템**: 카테고리별 자주 묻는 질문
+- **문의 시스템**: 유형별 문의 접수 및 추적
+- **실시간 채팅**: 고객 상담 시뮬레이션
+- **문의 내역**: 개인별 문의 기록 관리
+- **자동 응답**: 문의 유형별 템플릿 제공
+
+### 6. 관리자 시스템
+- **대시보드**: 전체 통계 및 현황 모니터링
+- **회원 관리**: 사용자 정보 조회/수정/삭제
+- **게시글 관리**: 커뮤니티 컨텐츠 관리
+- **미디어 관리**: 업로드된 미디어 승인/거부
+- **게임 데이터 관리**: 캐릭터, 몬스터, 스킬 정보 수정
+- **뉴스 관리**: 공지사항 작성/수정/삭제
+
+### 7. 게임 데이터 통합
+- **캐릭터 시스템**: 전사, 도적, 마법사
+- **몬스터 데이터베이스**: 세션별(Fire/Water/Grass) 분류
+- **스킬 시스템**: 상태 효과, 원소 속성 포함
+- **진행 상황 추적**: 현재 위치, 스테이지 기록
+
+## 🔗 API 엔드포인트
+
+### 인증 관련
+```
+POST /api/signup          # 회원가입
+POST /api/login           # 로그인
+POST /api/check-id        # ID 중복 확인
+POST /api/check-nickname  # 닉네임 중복 확인
+GET  /api/users/:id       # 사용자 프로필
+```
+
+### 커뮤니티
+```
+GET  /api/posts                    # 게시글 목록 (필터링 지원)
+POST /api/posts                    # 새 게시글 작성
+GET  /api/posts/:id                # 특정 게시글 조회
+POST /api/posts/:id/like           # 게시글 좋아요 토글
+GET  /api/posts/:id/comments       # 게시글 댓글 조회
+POST /api/posts/:id/comments       # 댓글 작성
+GET  /api/posts/popular            # 인기 게시글
+GET  /api/posts/stats/categories   # 카테고리별 통계
+```
+
+### 미디어
+```
+GET  /api/media/categories         # 미디어 카테고리 목록
+GET  /api/media/items             # 미디어 아이템 (페이지네이션)
+GET  /api/media/items/:id         # 특정 미디어 아이템
+POST /api/media/items/:id/like    # 미디어 좋아요
+GET  /api/media/items/:id/comments # 미디어 댓글
+POST /api/media/items/:id/comments # 미디어 댓글 작성
+POST /api/media/upload            # 미디어 파일 업로드
+POST /api/media/upload-url        # URL 기반 미디어 업로드
+GET  /api/media/download/:id      # 미디어 다운로드
+GET  /api/media/user/:userId      # 사용자별 미디어 목록
+```
+
+### 고객지원
+```
+POST /api/inquiries               # 문의 접수
+GET  /api/inquiries/user/:userId  # 사용자 문의 내역
+GET  /api/faq                     # FAQ 목록
+POST /api/faq/:id/view           # FAQ 조회수 증가
+```
+
+### 관리자
+```
+POST /api/admin/login             # 관리자 로그인
+GET  /api/admin/stats             # 전체 통계
+GET  /api/admin/users             # 사용자 관리
+GET  /api/admin/posts             # 게시글 관리
+GET  /api/admin/media             # 미디어 관리
+GET  /api/admin/news              # 뉴스 관리
+GET  /api/admin/characters        # 캐릭터 데이터
+GET  /api/admin/monsters          # 몬스터 데이터
+GET  /api/admin/skills            # 스킬 데이터
+```
+
+### 게임 데이터
+```
+GET  /api/characters              # 캐릭터 목록
+GET  /api/monsters/:session       # 세션별 몬스터
+GET  /api/skills                  # 스킬 데이터베이스
+```
+
+## 💾 설치 및 설정
+
+### 필수 요구사항
+- Node.js (v14 이상)
+- MySQL (v8.0 이상)
+- 현대적인 웹 브라우저
+
+### 설치 단계
+
+1. **프로젝트 클론 및 의존성 설치**
+   ```bash
+   npm install
+   ```
+
+2. **MySQL 데이터베이스 설정**
+   ```sql
+   CREATE DATABASE testgame;
+   USE testgame;
+   # mysqldata.txt의 내용을 실행하여 테이블 및 초기 데이터 생성
+   ```
+
+3. **환경변수 설정**
+   ```bash
+   # .env 파일 생성
+   PORT=3001
+   DB_HOST=localhost
+   DB_USER=root
+   DB_PASSWORD=your_password
+   DB_NAME=testgame
+   JWT_SECRET=your_jwt_secret_key_here
+   ```
+
+4. **서버 실행**
+   ```bash
+   npm start
+   # 또는
+   node server.js
+   ```
+
+5. **접속**
+   - 브라우저에서 `http://localhost:3001` 접속
+
+## 📱 페이지별 기능 상세
+
+### index.html - 메인 홈페이지
+- 게임 런처 버튼 (중앙 배치)
+- 사용자 통계 표시
+- 주요 기능 카드들
+- 반응형 네비게이션
+
+### login.html - 로그인 페이지
+- 이메일/비밀번호 인증
+- 로그인 상태 유지 옵션
+- 소셜 로그인 UI (Google, 카카오)
+- 유효성 검사 및 에러 처리
+
+### media.html - 미디어 갤러리
+- 4개 카테고리 탭 시스템
+- 파일 및 URL 업로드 지원
+- YouTube/Vimeo 임베드 지원
+- 고급 검색 및 필터링
+- 개인 미디어 관리 기능
+
+### community.html - 커뮤니티
+- 카테고리별 게시판
+- 실시간 게시글 작성
+- 댓글 및 좋아요 시스템
+- 인기글 사이드바
+- 실시간 채팅
+
+### customer-service.html - 고객지원
+- FAQ 아코디언 시스템
+- 문의 접수 폼
+- 실시간 채팅 상담
+- 문의 내역 조회
+- 자동 템플릿 기능
+
+### gacha-shop.html - 갓챠 샵
+- 3개 갓챠 카테고리
+- 확률 정보 표시
+- 이벤트 배너
+- 최근 획득 로그
+- 가상 화폐 시스템
+
+### admin.html - 관리자 페이지
+- 전체 통계 대시보드
+- 사용자/게시글/미디어 관리
+- 게임 데이터 편집
+- 뉴스/공지사항 관리
+- 실시간 데이터 모니터링
+
+## 🔧 핵심 기능 구현 세부사항
+
+### 인증 시스템
+- bcrypt 해싱 (10 라운드)
+- localStorage 기반 세션 관리
+- 공통 인증 함수 (common-auth.js)
+- 자동 로그인 상태 확인
+
+### 파일 업로드
+- **지원 형식**: JPG, PNG, GIF, MP4, WebM
+- **최대 크기**: 50MB
+- **저장 위치**: `/uploads/media/`
+- **썸네일 생성**: 자동 미리보기
+- **URL 업로드**: 외부 플랫폼 지원
+
+### 보안 기능
+- SQL 인젝션 방지 (Prepared Statements)
+- XSS 방지 (HTML 이스케이핑)
+- 파일 업로드 검증
+- 사용자 권한 확인
+
+### 반응형 디자인
+- 모바일 우선 설계
+- 햄버거 메뉴
+- 터치 친화적 UI
+- 다양한 화면 크기 지원
+
+## 📊 샘플 데이터
+
+### 테스트 계정
+```
+ID: aktmzm02
+초기 골드: 1000
+기본 캐릭터: 전사 (Warrior)
+시작 스킬: SKILL_001-004
+```
+
+### 게임 캐릭터
+- **전사**: HP 100, ATK 20, LUCK 8
+- **도적**: HP 90, ATK 18, LUCK 15
+- **마법사**: HP 80, ATK 25, LUCK 12
+
+### 몬스터 분류
+- **보스**: 미공수, 미형수, 미지수
+- **중간보스**: 타오르는 갑옷, 거대한 슬라임, 나무지기
+- **일반몬스터**: 다양한 원소 속성 크리처
+
+## 🎯 사용자 여정
+
+### 신규 사용자
+1. **메인 페이지 접속** → 게임 소개 및 기능 확인
+2. **회원가입** → 이메일 인증 및 프로필 설정
+3. **로그인** → 게임 계정 연동 및 초기 설정
+4. **게임 실행** → 캐릭터 선택 및 튜토리얼
+5. **커뮤니티 참여** → 질문, 공략 공유
+
+### 기존 사용자
+1. **로그인** → 자동 로그인 또는 수동 인증
+2. **커뮤니티 활동** → 게시글 작성, 댓글 참여
+3. **미디어 공유** → 스크린샷/동영상 업로드
+4. **갓챠 이용** → 새로운 캐릭터/아이템 획득
+5. **프로필 관리** → 게임 진행상황 확인
+
+## 🔄 데이터 흐름
+
+### 회원가입 플로우
+```
+사용자 입력 → 유효성 검사 → 중복 확인 → UserDB 저장 → PlayerDB 초기화
+```
+
+### 게시글 작성 플로우
+```
+로그인 확인 → 폼 검증 → Posts 테이블 저장 → 목록 새로고침
+```
+
+### 미디어 업로드 플로우
+```
+파일 선택 → 유효성 검사 → 서버 업로드 → MediaItems 저장 → 갤러리 표시
+```
+
+### 문의 처리 플로우
+```
+문의 작성 → Inquiries 저장 → 관리자 검토 → 답변 작성 → 이메일 발송
+```
+
+## 🛡️ 보안 고려사항
+
+### 클라이언트 사이드
+- 입력 데이터 검증
+- XSS 방지를 위한 HTML 이스케이핑
+- 파일 업로드 형식 제한
+
+### 서버 사이드
+- bcrypt 비밀번호 해싱
+- SQL 인젝션 방지
+- 파일 업로드 크기 및 형식 검증
+- API 엔드포인트 권한 확인
+
+### 데이터베이스
+- Foreign Key 제약조건
+- 인덱스 최적화
+- 적절한 데이터 타입 사용
+
+## 📈 성능 최적화
+
+### 프론트엔드
+- 이미지 레이지 로딩
+- 무한 스크롤 (미디어 갤러리)
+- CSS 애니메이션 최적화
+- 모바일 터치 최적화
+
+### 백엔드
+- 데이터베이스 연결 풀링
+- 파일 업로드 최적화
+- API 응답 캐싱 준비
+- 에러 처리 및 로깅
+
+## 🔮 향후 개발 계획
+
+### 단기 목표
+- [ ] JWT 토큰 기반 인증 전환
+- [ ] 이메일 인증 시스템
+- [ ] 파일 압축 및 최적화
+- [ ] 푸시 알림 시스템
+
+### 중기 목표
+- [ ] Redis 캐싱 시스템
+- [ ] 이미지 CDN 통합
+- [ ] WebSocket 실시간 채팅
+- [ ] 모바일 앱 API
+
+### 장기 목표
+- [ ] 마이크로서비스 아키텍처
+- [ ] 클라우드 배포 (AWS/GCP)
+- [ ] AI 기반 추천 시스템
+- [ ] 다국어 지원
+
+## 🐛 알려진 이슈
+
+### 현재 제한사항
+- 실시간 채팅은 시뮬레이션만 구현
+- 이메일 발송 기능 미구현
+- 파일 저장소가 로컬 파일시스템
+- 게임 실행 기능은 데모용
+
+### 해결 필요
+- YouTube API 키 설정 필요
+- 이메일 서비스 (SendGrid/NodeMailer) 통합
+- 클라우드 스토리지 (AWS S3) 연동
+- 실제 게임 클라이언트 연동
+
+## 📞 지원 및 문의
+
+### 개발팀 연락처
+- **이메일**: dev@gameportal.com
+- **이슈 트래킹**: GitHub Issues
+- **문서**: 프로젝트 Wiki
+
+### 사용자 지원
+- **고객센터**: 웹사이트 내 고객지원 시스템
+- **실시간 채팅**: 평일 09:00-18:00
+- **이메일**: support@gameportal.com
+
+## 🎮 개발 참고사항
+
+### 코드 스타일
+- JavaScript ES6+ 문법 사용
+- 모듈화된 설계 (페이지별 JS 파일)
+- 일관된 네이밍 컨벤션
+- 주석을 통한 코드 문서화
+
+### 데이터베이스 설계
+- 정규화된 테이블 구조
+- 적절한 인덱스 설정
+- Foreign Key 제약조건
+- JSON 필드 활용 (태그, 스킬 등)
+
+### 확장성 고려
+- API 중심 설계
+- 컴포넌트 분리
+- 환경변수 활용
+- 에러 처리 표준화
+
+## 🏁 프로젝트 현황
+
+### 완료된 기능 (✅)
+- 사용자 인증 시스템
+- 커뮤니티 게시판
+- 미디어 갤러리 (파일/URL 업로드)
+- 고객지원 센터
+- 관리자 시스템
+- 게임 데이터 관리
+
+### 개발 중인 기능 (🚧)
+- 실시간 알림 시스템
+- 이메일 통합
+- 게임 클라이언트 연동
+
+### 계획 중인 기능 (📋)
+- 모바일 앱 버전
+- 소셜 로그인 완성
+- 결제 시스템
+
+---
+
+이 프로젝트는 현대적인 웹 기술을 활용하여 완전한 게임 포털 생태계를 구현한 종합적인 시스템입니다. 확장 가능한 아키텍처와 사용자 중심의 설계로 향후 다양한 기능 추가가 용이하도록 설계되었습니다.
